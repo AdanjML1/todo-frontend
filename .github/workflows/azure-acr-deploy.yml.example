@@ -1,0 +1,50 @@
+# Alternativa: usar Azure Container Registry (ACR) en lugar de GHCR
+# Renombra este archivo a azure-acr-deploy.yml y configura los secrets necesarios.
+
+name: Build and deploy Next.js to Azure (ACR)
+
+env:
+  AZURE_WEBAPP_NAME: 'tu-nombre-webapp'
+  ACR_LOGIN_SERVER: 'turegistro.azurecr.io'   # ej: miacr.azurecr.io
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build and push to ACR
+        uses: azure/docker-login@v2
+        with:
+          login-server: ${{ env.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Lowercase repository name
+        id: repo
+        run: echo "repo=${GITHUB_REPOSITORY,,}" >> $GITHUB_OUTPUT
+
+      - name: Build and push image
+        run: |
+          docker build -t ${{ env.ACR_LOGIN_SERVER }}/nextjs-app:${{ github.sha }} .
+          docker push ${{ env.ACR_LOGIN_SERVER }}/nextjs-app:${{ github.sha }}
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          images: ${{ env.ACR_LOGIN_SERVER }}/nextjs-app:${{ github.sha }}
