@@ -4,7 +4,7 @@
 name: Build and deploy Next.js to Azure Web App
 
 env:
-  AZURE_WEBAPP_NAME: 'tu-nombre-webapp'   # Cambiar: nombre de tu Web App en Azure
+  AZURE_WEBAPP_NAME: 'todo-app-frontend'   # Cambiar: nombre de tu Web App en Azure
 
 on:
   push:
